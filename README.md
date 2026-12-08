@@ -159,23 +159,206 @@ You do not need to memorize all 64 codons before playing. Press `?` at any point
 
 ## Build, run, and CLI options
 
-Requires Go 1.21+ (tested on Go `1.27.4` macOS `arm64`) and a terminal at least `66` columns wide by `20` rows tall.
+### Prerequisites
+
+- **Go toolchain:** `go.mod` targets Go `1.27.4` (install from [go.dev/dl](https://go.dev/dl/) and check with `go version`).
+- **Git:** Required to clone the repository.
+- **Terminal size and encoding:** At least `66` columns wide by `20` rows tall with UTF-8 support (macOS Terminal or iTerm2, Linux GNOME Terminal, Alacritty, or Kitty, and Windows Terminal on Windows).
+- **Make (optional):** Used only for convenience shortcuts on macOS and Linux. All platforms can build directly with `go build` and `go install`.
+
+### macOS
+
+1. **Install Go (if not installed):**
+
+   ```bash
+   brew install go
+   ```
+
+   Alternatively, download the macOS `.pkg` installer (Apple Silicon `arm64` or Intel `amd64`) from [go.dev/dl](https://go.dev/dl/).
+
+2. **Clone and build the binary:**
+
+   ```bash
+   git clone https://github.com/Johnkecops/ribosome-runner.git
+   cd ribosome-runner
+
+   # Using Make
+   make build
+
+   # Or directly with Go
+   mkdir -p bin
+   go build -ldflags="-s -w" -o bin/ribosome-runner ./cmd/ribosome-runner
+   ```
+
+3. **Run directly from the build folder:**
+
+   ```bash
+   ./bin/ribosome-runner
+   ```
+
+4. **Install globally on your `PATH`:**
+
+   Option A installs via Go into `$(go env GOPATH)/bin`:
+
+   ```bash
+   go install -ldflags="-s -w" ./cmd/ribosome-runner
+   ```
+
+   Make sure `$(go env GOPATH)/bin` is in `~/.zshrc` (add `export PATH="$PATH:$(go env GOPATH)/bin"` and run `source ~/.zshrc`).
+
+   Option B installs the compiled binary into your Homebrew or local bin directory:
+
+   ```bash
+   # Apple Silicon (M1/M2/M3/M4)
+   install -m 755 bin/ribosome-runner /opt/homebrew/bin/ribosome-runner
+
+   # Intel Mac
+   sudo install -m 755 bin/ribosome-runner /usr/local/bin/ribosome-runner
+   ```
+
+5. **Verify and uninstall:**
+
+   ```bash
+   ribosome-runner --version
+   # To uninstall later, remove the installed binary, e.g.:
+   rm -f "$(command -v ribosome-runner)"
+   ```
+
+   If you copy a pre-built binary from another machine and macOS Gatekeeper blocks execution, clear the quarantine attribute with `xattr -d com.apple.quarantine ./ribosome-runner`.
+
+### Linux
+
+1. **Install Go (if not installed):**
+
+   Distribution packages (such as `apt install golang-go`) are often several releases behind `go.mod`. For a current release, install the official tarball from [go.dev/dl](https://go.dev/dl/) into `/usr/local/go` and add `/usr/local/go/bin` to your `PATH`, or use your distribution package manager if it ships a matching Go toolchain.
+
+2. **Clone and build the binary:**
+
+   ```bash
+   git clone https://github.com/Johnkecops/ribosome-runner.git
+   cd ribosome-runner
+
+   # Using Make
+   make build
+
+   # Or directly with Go (CGO_ENABLED=0 produces a fully static binary)
+   mkdir -p bin
+   CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/ribosome-runner ./cmd/ribosome-runner
+   ```
+
+3. **Run directly:**
+
+   ```bash
+   ./bin/ribosome-runner
+   ```
+
+4. **Install globally or per user:**
+
+   ```bash
+   # System-wide install (available to all users)
+   sudo install -m 755 bin/ribosome-runner /usr/local/bin/ribosome-runner
+
+   # Per-user install without sudo
+   mkdir -p ~/.local/bin
+   install -m 755 bin/ribosome-runner ~/.local/bin/ribosome-runner
+   ```
+
+   If you use `~/.local/bin`, make sure `export PATH="$HOME/.local/bin:$PATH"` is in `~/.bashrc` or `~/.zshrc`. You can also run `go install -ldflags="-s -w" ./cmd/ribosome-runner` to place the binary in `$(go env GOPATH)/bin`.
+
+5. **Verify and uninstall:**
+
+   ```bash
+   ribosome-runner --version
+   # To uninstall:
+   sudo rm -f /usr/local/bin/ribosome-runner   # or rm -f ~/.local/bin/ribosome-runner
+   ```
+
+### Windows
+
+Use **Windows Terminal** with PowerShell for proper UTF-8 box-drawing characters and ANSI color support. If characters look garbled in legacy Command Prompt (`cmd.exe`), run `chcp 65001` first or launch the game with `--no-color`.
+
+1. **Install Go (if not installed):**
+
+   ```powershell
+   winget install GoLang.Go
+   ```
+
+   Alternatively, run the `.msi` installer from [go.dev/dl](https://go.dev/dl/). Reopen PowerShell afterward and check `go version`.
+
+2. **Clone and build the binary (PowerShell):**
+
+   ```powershell
+   git clone https://github.com/Johnkecops/ribosome-runner.git
+   cd ribosome-runner
+   New-Item -ItemType Directory -Force -Path bin | Out-Null
+   go build -ldflags="-s -w" -o bin\ribosome-runner.exe .\cmd\ribosome-runner
+   ```
+
+3. **Run directly:**
+
+   ```powershell
+   .\bin\ribosome-runner.exe
+   ```
+
+4. **Install globally on your `PATH`:**
+
+   The simplest method on Windows is `go install`, because the Go `.msi` installer adds `%USERPROFILE%\go\bin` to your user `PATH` automatically:
+
+   ```powershell
+   go install -ldflags="-s -w" .\cmd\ribosome-runner
+   ```
+
+   Open a new terminal window and run `ribosome-runner --version` from any directory.
+
+   If you prefer a custom directory, copy `bin\ribosome-runner.exe` to a folder such as `C:\Users\<YourName>\bin\`, then add that folder to your user `Path` in **System Properties -> Environment Variables** (or run `[Environment]::SetEnvironmentVariable("Path", $env:Path + ";$HOME\bin", "User")` in PowerShell).
+
+5. **Uninstall:**
+
+   ```powershell
+   Remove-Item "$env:USERPROFILE\go\bin\ribosome-runner.exe"
+   ```
+
+### Cross-compiling for other operating systems
+
+Because Ribosome Runner has no CGo dependencies, Go can cross-compile native binaries for macOS, Linux, and Windows from any host OS.
+
+On macOS or Linux using `Makefile`:
 
 ```bash
-# Build stripped standalone native binary into bin/ribosome-runner
-make build
+# Builds darwin/arm64, darwin/amd64, linux/amd64, and windows/amd64 in bin/
+make build-all
+```
 
-# Build and launch immediately
-make run
+Manual cross-compilation commands on macOS or Linux:
 
-# Run static analysis and full race-checked unit tests
+```bash
+mkdir -p bin
+CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w" -o bin/ribosome-runner-darwin-arm64 ./cmd/ribosome-runner
+CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64 go build -ldflags="-s -w" -o bin/ribosome-runner-darwin-amd64 ./cmd/ribosome-runner
+CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w" -o bin/ribosome-runner-linux-amd64 ./cmd/ribosome-runner
+CGO_ENABLED=0 GOOS=linux   GOARCH=arm64 go build -ldflags="-s -w" -o bin/ribosome-runner-linux-arm64 ./cmd/ribosome-runner
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o bin/ribosome-runner-windows-amd64.exe ./cmd/ribosome-runner
+```
+
+Manual cross-compilation from Windows PowerShell (for example, targeting Linux `amd64`):
+
+```powershell
+$env:CGO_ENABLED="0"; $env:GOOS="linux"; $env:GOARCH="amd64"
+go build -ldflags="-s -w" -o bin\ribosome-runner-linux-amd64 .\cmd\ribosome-runner
+Remove-Item Env:CGO_ENABLED, Env:GOOS, Env:GOARCH
+```
+
+### Tests and benchmarks
+
+```bash
+# macOS / Linux (Makefile shortcuts)
 make test
-
-# Run O(1) lookup and zero-allocation engine benchmarks
 make bench
 
-# Cross-compile binaries for macOS (arm64/amd64), Linux (amd64), and Windows (amd64)
-make build-all
+# All platforms (including Windows PowerShell)
+go vet ./...
+go test -v -race ./...
+go test -bench=. -benchmem ./internal/bio/... ./internal/engine/...
 ```
 
 ### Command-line flags
@@ -191,17 +374,17 @@ make build-all
 | `--no-color` | `false` | Disable ANSI colors (also respects the `NO_COLOR` environment variable) |
 | `--version` | `false` | Print version string and exit |
 
-Examples:
+Examples (replace `ribosome-runner` with `./bin/ribosome-runner` on macOS/Linux or `.\bin\ribosome-runner.exe` on Windows if not installed on `PATH`):
 
 ```bash
 # Launch directly into Level 4 (GFP Chromophore Region) in Standard mode
-./bin/ribosome-runner --mode standard --level 4 --start
+ribosome-runner --mode standard --level 4 --start
 
 # Practice rapid transcription at 1.5x speed in Endless mode with a fixed seed
-./bin/ribosome-runner --mode sprint --endless --speed 1.5 --seed 42 --start
+ribosome-runner --mode sprint --endless --speed 1.5 --seed 42 --start
 
 # Run in monochrome terminal mode
-./bin/ribosome-runner --no-color
+ribosome-runner --no-color
 ```
 
 ## Algorithmic complexity and architecture
